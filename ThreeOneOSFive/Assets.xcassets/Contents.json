@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "XTop1ExternalLogo.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
