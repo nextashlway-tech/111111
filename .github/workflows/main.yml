@@ -1,0 +1,47 @@
+name: Build VAROXA IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check VaroxaSupport in Xcode project
+        run: |
+          ls -la ThreeOneOSFive/helpers | grep -i varoxa || echo "VaroxaSupport.swift NOT in ThreeOneOSFive/helpers"
+          grep -n "VaroxaSupport" ThreeOneOSFive.xcodeproj/project.pbxproj || echo "VaroxaSupport NOT in project.pbxproj"
+
+      - name: Build and archive IPA
+        run: |
+          mkdir -p build/ipa
+          xcodebuild archive \
+            -project ./ThreeOneOSFive.xcodeproj \
+            -scheme 3105 \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/Varoxa.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" > build/log.txt 2>&1 || {
+              grep -n -C 3 "error:" build/log.txt || tail -n 25 build/log.txt
+              exit 1
+            }
+
+          mkdir -p build/ipa/Payload
+          cp -R build/Varoxa.xcarchive/Products/Applications/*.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../VAROXA.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VAROXA-IPA
+          path: build/VAROXA.ipa
